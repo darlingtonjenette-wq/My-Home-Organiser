@@ -32,9 +32,9 @@ nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fffefaee;backdrop-
 <div class="panel">
  <div class="row"><div><div class="muted">TODAY'S PROGRESS</div><strong id="progressText">0 of 0 jobs done</strong></div><strong id="progressPct">0%</strong></div>
  <div class="progressline"><span id="progressBar"></span></div>
- <div class="muted">Your daily essentials and jobs that are actually due today.</div>
+ <div class="muted">Daily chores are kept separate from the room or household focus jobs.</div>
 </div>
-<div class="panel"><h2>Today's jobs</h2><div id="todayTasks"></div></div>
+<div class="panel"><h2>Daily chores</h2><div id="dailyTasks"></div></div><div class="panel"><h2 id="focusJobsHeading">Today's focus jobs</h2><div id="focusTasks"></div></div><div class="panel"><h2>Outstanding jobs carried forward</h2><div id="carryTasks"></div></div>
 <div class="panel">
  <h2>I've got a few minutes</h2><div class="muted">Choose a time and pick from jobs that are due or useful now. Ticking one off updates its main schedule too.</div>
  <div class="muted" style="margin-top:12px">1. How much time have you got?</div>
@@ -127,6 +127,52 @@ if(state && Array.isArray(state.tasks)){
   ["Take the red suitcase back to Mum's","Whole house",10,"2026-12-31"]
  ];
  oneOffs.forEach(([name,room,minutes,dueDate])=>addIfMissing(name,room,minutes,"once",{dueDate}));
+ // Refresh the routine while preserving all existing completion dates and reset data.
+ const rename=(oldName,newName,extra={})=>{const t=state.tasks.find(x=>x.name===oldName);if(t){t.name=newName;Object.assign(t,extra);}};
+ rename("Washing up / dishwasher","Wash the pots",{section:"daily",freq:"daily",room:"Kitchen"});
+ rename("Make bed","Make the beds",{section:"daily",freq:"daily"});
+ rename("Put clothes away","Tidy your bedroom and put clothes away",{section:"daily",freq:"daily"});
+ rename("Bathroom quick tidy – put toiletries away and hang towels","Quick bathroom tidy and check",{section:"daily",freq:"daily"});
+ rename("Wipe kitchen worktops and surfaces","Clean and wipe kitchen tables and worktops",{section:"daily",freq:"daily"});
+ rename("General living room tidy","General clean and tidy of the living room",{section:"daily",freq:"daily"});
+ const deactivate=(name)=>{const t=state.tasks.find(x=>x.name===name);if(t)t.active=false;};
+ deactivate("Clear and tidy kitchen surfaces");deactivate("Clear kitchen sink");deactivate("Put away cups, glasses and belongings");deactivate("Open curtains");
+ const add=(name,room,minutes,freq,extra={})=>{let t=state.tasks.find(x=>x.name===name);if(!t){t={id:uid(),name,room,minutes,freq,lastDone:null,doneDates:[],active:true};state.tasks.push(t)}Object.assign(t,{room,minutes,freq,active:true,...extra});};
+ // Daily essentials
+ add("Dry the pots","Kitchen",10,"daily",{section:"daily"});add("Put the pots away","Kitchen",5,"daily",{section:"daily"});
+ add("General clean and tidy of the kitchen","Kitchen",10,"daily",{section:"daily"});
+ add("Put away all other clothes and clutter","Whole house",10,"daily",{section:"daily"});
+ add("Check bins and rubbish","Whole house",5,"daily",{section:"daily"});add("Check the stairs for anything to take upstairs","Hall, stairs & landing",5,"daily",{section:"daily"});
+ // Daily task naming and categories
+ state.tasks.filter(t=>["Make the beds","Wash the pots","Dry the pots","Put the pots away","Clean and wipe kitchen tables and worktops","General clean and tidy of the kitchen","General clean and tidy of the living room","Tidy your bedroom and put clothes away","Put away all other clothes and clutter","Quick bathroom tidy and check","Check bins and rubbish","Check the stairs for anything to take upstairs"].includes(t.name)).forEach(t=>{t.section="daily";t.freq="daily";});
+ // Weekly focus jobs: Monday kitchen, Tuesday living room, Thursday bedrooms, Friday bathroom.
+ const weekly=(name,room,minutes,day)=>add(name,room,minutes,"weekly",{section:"focus",focusDay:day});
+ weekly("Clean hob","Kitchen",10,1);weekly("Clean kitchen sink and taps","Kitchen",10,1);weekly("Wipe kitchen cupboard fronts","Kitchen",15,1);weekly("Wipe kitchen dining table","Kitchen",5,1);weekly("Sweep kitchen floor","Kitchen",10,1);weekly("Mop kitchen floor","Kitchen",15,1);weekly("Check and empty kitchen bin if needed","Kitchen",5,1);weekly("Clean fridge thoroughly","Kitchen",20,1);
+ weekly("Tidy living room before cleaning","Living room",10,2);weekly("Dust living room shelves and ornaments","Living room",10,2);weekly("Polish coffee tables and side tables","Living room",10,2);weekly("Wipe living room surfaces","Living room",10,2);weekly("Straighten living-room cushions and throws","Living room",5,2);weekly("Vacuum living-room carpet","Living room",15,2);weekly("Tidy around the dog's bed","Living room",5,2);
+ weekly("Tidy all bedrooms and put clothes away","Bedroom",15,4);weekly("Dust bedroom furniture","Bedroom",10,4);weekly("Wipe bedroom surfaces and bedside tables","Bedroom",10,4);weekly("Vacuum bedroom floors","Bedroom",20,4);weekly("Empty bedroom bins","Bedroom",5,4);
+ weekly("Clean bathroom sink and taps","Bathroom",10,5);weekly("Clean bath","Bathroom",10,5);weekly("Clean shower and shower screen","Bathroom",15,5);weekly("Clean toilet","Bathroom",10,5);weekly("Clean bathroom mirror","Bathroom",5,5);weekly("Wipe bathroom surfaces","Bathroom",5,5);weekly("Replace towels","Bathroom",5,5);weekly("Empty bathroom bin","Bathroom",5,5);
+ weekly("Put outside bins out for Friday collection","Whole house",5,4);
+ // Fortnightly living-room jobs
+ for(const [n,r,m] of [["Clean living-room mirrors","Living room",10],["Dust living-room skirting boards","Living room",15],["Vacuum underneath sofa cushions","Living room",15],["Wipe living-room doors, handles and light switches","Living room",10]])add(n,r,m,"fortnightly",{section:"focus",focusDay:2});
+ // Fortnightly bedding stages, kept together on Thursday.
+ for(const [n,m] of [["Strip the beds","Bedroom",5],["Wash bedding","Bedroom",10],["Dry bedding","Bedroom",10],["Iron bedding","Bedroom",20],["Put fresh bedding on the beds","Bedroom",15]])add(n,"Bedroom",m,"fortnightly",{section:"focus",focusDay:4});
+ // Monthly jobs appear when due and can be left outstanding.
+ for(const [n,r,m,d] of [["Move accessible living-room furniture and vacuum underneath","Living room",25,2],["Detail-clean living-room windows and window ledges","Living room",20,2],["Deep-clean fireplace and ornaments","Living room",20,2],["Declutter decorative living-room shelves","Living room",15,2],["Deep-clean bathroom tiles and grout","Bathroom",25,5],["Clean bathroom extractor fan","Bathroom",10,5],["Deep-clean bathroom cupboards and drawers","Bathroom",20,5],["Wash bath mats","Bathroom",10,5],["Deep-clean behind and around the toilet","Bathroom",15,5],["Clean oven","Kitchen",30,1],["Clean air fryer","Kitchen",15,1],["Clean microwave","Kitchen",10,1],["Clean inside kitchen cupboards and drawers","Kitchen",25,1],["Clean top of kitchen cupboards","Kitchen",20,1]])add(n,r,m,"monthly",{section:"focus",focusDay:d});
+ // Tea towels twice weekly; Saturday and Wednesday.
+ add("Change tea towels","Kitchen",3,"weekday",{section:"daily",dayOfWeek:3});
+ add("Change tea towels (weekend)","Kitchen",3,"weekday",{section:"daily",dayOfWeek:6});
+ // Wednesday one-load laundry routine.
+ for(const [n,m] of [["Do one load of washing","Whole house",5],["Dry the washing","Whole house",5],["Iron the load","Whole house",20],["Put the load away","Whole house",10]])add(n,"Whole house",m,"weekday",{section:"focus",dayOfWeek:3,focusDay:3});
+ // Saturday: two separate loads and downstairs check.
+ for(let load=1;load<=2;load++)for(const [stage,m] of [["washing",5],["drying",5],["ironing",20],["putting away",10]])add(`Saturday load ${load}: ${stage}`,"Whole house",m,"weekday",{section:"focus",dayOfWeek:6,focusDay:6});
+ for(const [n,r,m] of [["Check downstairs is tidy","Whole house",10],["Check living room is in order","Living room",5],["Vacuum downstairs where needed","Whole house",15],["Check kitchen is in order","Kitchen",5],["Check for clutter that needs putting away","Whole house",5],["Complete outstanding jobs carried forward from the week","Whole house",20],["Empty all indoor bins","Whole house",10],["Tackle small household jobs","Whole house",15]])add(n,r,m,"weekday",{section:"focus",dayOfWeek:6,focusDay:6});
+ // Sunday: two more laundry loads and whole-house checks/shopping.
+ for(let load=3;load<=4;load++)for(const [stage,m] of [["washing",5],["drying",5],["ironing",20],["putting away",10]])add(`Sunday load ${load}: ${stage}`,"Whole house",m,"weekday",{section:"focus",dayOfWeek:0,focusDay:0});
+ for(const [n,r,m] of [["Check the house is tidy and in order","Whole house",10],["Catch up on outstanding jobs","Whole house",20],["Check fridge and food","Kitchen",10],["Sort shopping list","Whole house",10],["Plan meals for the week","Kitchen",10],["Check laundry and put away anything remaining","Whole house",10],["Empty indoor bins if not done Saturday","Whole house",10],["Prepare for the week ahead","Whole house",15],["Go shopping","Whole house",60],["Check bathroom is tidy and clean","Bathroom",10],["Check bedrooms and put away clothes","Bedroom",10],["Tidy hall, stairs and landing","Hall, stairs & landing",10],["Vacuum hall","Hall, stairs & landing",10],["Vacuum stairs","Hall, stairs & landing",15],["Vacuum landing","Hall, stairs & landing",10]])add(n,r,m,"weekday",{section:"focus",dayOfWeek:0,focusDay:0});
+ // Thursday tip run is a flexible weekly opportunity; the suitcase remains a one-off.
+ add("Tip run – take prepared unwanted items","Whole house",45,"weekly",{section:"focus",focusDay:4});
+ // Make old weekly jobs not represented by the new routine inactive, retaining their history.
+ ["Clean bathroom sink","Clean bath and shower","Clean toilet","Clean bathroom mirror","Mop bathroom floor","Wipe living room surfaces","Dust living room furniture and TV unit","Vacuum living room","Clean living room mirrors and glass","Clean kitchen sink thoroughly","Clean microwave","Clean small kitchen appliances","Vacuum bedrooms","Change towels","Vacuum stairs and landing","Dust hall and landing","Clean fridge"].forEach(deactivate);
  save();
 }
 function save(){localStorage.setItem("home-organiser-v1",JSON.stringify(state))}
@@ -159,14 +205,19 @@ function isDue(t,day=todayISO()){
  if(!t.active)return false;
  if(t.freq==="daily")return !t.doneDates.includes(day);
  if(t.freq==="weekly"){
+   if(t.focusDay!==undefined){const dueDate=addDays(weekStart(day), (t.focusDay+6)%7);return day>=dueDate && !(t.lastDone&&t.lastDone>=dueDate);}
    if(t.weekend && ![0,6].includes(parseDate(day).getDay()))return false;
    return !t.doneDates.some(x=>weekStart(x)===weekStart(day));
  }
- if(t.freq==="weekday")return parseDate(day).getDay()===(t.dayOfWeek??4) && !t.doneDates.includes(day);
+ if(t.freq==="weekday"){
+   const scheduled= t.dayOfWeek===undefined ? (t.dayOfWeek??4) : t.dayOfWeek;
+   const dueDate=addDays(weekStart(day),(scheduled+6)%7);
+   return day>=dueDate && !(t.lastDone&&t.lastDone>=dueDate);
+ }
  if(t.freq==="interval")return !t.lastDone || addDays(t.lastDone,t.interval||3)<=day;
  if(t.freq==="fortnightly")return !t.lastDone || addDays(t.lastDone,14)<=day;
  if(t.freq==="monthly")return !t.lastDone || addDays(t.lastDone,30)<=day;
- if(t.freq==="once")return t.dueDate===day && !t.doneDates.includes(day);
+ if(t.freq==="once")return t.dueDate<=day && !t.doneDates.includes(day);
  return false;
 }
 function complete(id){let t=state.tasks.find(x=>x.id===id);if(!t)return;let d=todayISO();if(!t.doneDates.includes(d))t.doneDates.push(d);t.lastDone=d;save();render()}
@@ -198,15 +249,20 @@ function render(){
  if(day===0)tags.push("House in Order");
  document.getElementById("focusTags").innerHTML=tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("");
  let done=state.tasks.filter(t=>t.freq==="daily"&&isDoneToday(t)).length;
- let todayList=due.filter(t=>t.freq==="daily"||t.weekend||t.freq!=="weekly"||[0,6].includes(d.getDay()));
- document.getElementById("todayTasks").innerHTML=todayList.length?todayList.map(t=>taskHTML(t)).join(""):'<div class="empty">Nothing due just now. Enjoy the breathing space!</div>';
+ const dailyList=state.tasks.filter(t=>t.active&&t.section==="daily"&&(isDue(t)||isDoneToday(t)));
+ const focusList=state.tasks.filter(t=>t.active&&t.section==="focus"&&(isDue(t)||isDoneToday(t)));
+ const carried=state.tasks.filter(t=>t.active&&t.section==="focus"&&t.freq==="weekly"&&t.focusDay!==undefined&&isDue(t)&&day!==t.focusDay);
+ document.getElementById("dailyTasks").innerHTML=dailyList.length?dailyList.map(t=>taskHTML(t)).join(""):'<div class="empty">Daily chores are complete.</div>';
+ document.getElementById("focusJobsHeading").textContent=day===3?"Wednesday – laundry":day===6?"Saturday – laundry and downstairs":day===0?"Sunday – House in Order":({1:"Monday – Kitchen",2:"Tuesday – Living room",4:"Thursday – Bedrooms",5:"Friday – Bathroom"}[day]||"Today's focus jobs");
+ document.getElementById("focusTasks").innerHTML=focusList.length?focusList.map(t=>taskHTML(t)).join(""):'<div class="empty">No extra focus jobs due today.</div>';
+ document.getElementById("carryTasks").innerHTML=carried.length?carried.map(t=>taskHTML(t)).join(""):'<div class="empty">No weekly focus jobs carried forward.</div>';
  let completedToday=state.tasks.filter(t=>isDoneToday(t)).length,total=state.tasks.filter(t=>t.freq==="daily").length+due.filter(t=>t.freq!=="daily").length;
  document.getElementById("progressText").textContent=`${completedToday} completed today`;let pct=total?Math.min(100,Math.round(completedToday/total*100)):0;document.getElementById("progressPct").textContent=pct+"%";document.getElementById("progressBar").style.width=pct+"%";
  let quick=quickRoom?due.filter(t=>t.room===quickRoom&&Number(t.minutes)<=quickMin).sort((a,b)=>a.minutes-b.minutes):[];
  document.getElementById("quickTasks").innerHTML=!quickRoom?'<div class="empty">Choose a room above to see matching jobs.</div>':(quick.length?quick.map(t=>taskHTML(t)).join(""):'<div class="empty">No jobs due in this room that fit this time. Try a longer slot or another room.</div>');
  let weekly=state.tasks.filter(t=>t.freq==="weekly"&&(isDue(t)||t.doneDates.some(z=>weekStart(z)===weekStart(todayISO()))));
  document.getElementById("weekTasks").innerHTML=weekly.length?weekly.map(t=>taskHTML(t)).join(""):'<div class="empty">Your weekly jobs are all complete.</div>';
- bindChecks(document);renderReset();document.getElementById("scheduleSummary").innerHTML=`<p><strong>Work pattern:</strong> Monday and Thursday 08:00–14:00 (home); Tuesday 08:00–16:30; Wednesday 08:00–18:00; Friday 08:00–16:30. Saturday and Sunday off.</p><p><strong>Cleaning focus:</strong> Monday kitchen; Tuesday living room; Wednesday daily essentials only; Thursday bedrooms; Friday bathroom; Saturday flexible jobs; Sunday House in Order Day.</p><p><strong>Thursday:</strong> Put outside bins out for Friday collection. Every 14 days, complete the bedding stages: strip, wash, dry, iron and put fresh bedding on the beds.</p><p><strong>Weekend:</strong> Empty all indoor household bins on Saturday or Sunday. Recycling is every 3 days after completion.</p>`;
+ bindChecks(document);renderReset();document.getElementById("scheduleSummary").innerHTML=`<p><strong>Work pattern:</strong> Monday and Thursday 08:00–14:00 (home); Tuesday 08:00–16:30; Wednesday 08:00–18:00; Friday 08:00–16:30. Saturday and Sunday off.</p><p><strong>Cleaning focus:</strong> Monday kitchen; Tuesday living room; Wednesday daily essentials only; Thursday bedrooms; Friday bathroom; Saturday flexible jobs; Sunday House in Order Day.</p><p><strong>Thursday:</strong> Put outside bins out for Friday collection. Every 14 days, complete the bedding stages: strip, wash, dry, iron and put fresh bedding on the beds.</p><p><strong>Wednesday:</strong> One laundry load: wash, dry, iron and put away.</p><p><strong>Saturday:</strong> Two laundry loads, downstairs check and outstanding-job catch-up. Empty indoor bins.</p><p><strong>Sunday:</strong> Two laundry loads, whole-house check, shopping and preparation for the week.</p><p><strong>Kitchen:</strong> Clean the fridge weekly; oven, air fryer and microwave monthly. Change tea towels twice weekly.</p><p><strong>Carry-forward:</strong> Unticked focus jobs stay due until completed. Completed recurring jobs next appear when due.</p>`;
  document.getElementById("allTasks").innerHTML=state.tasks.map(t=>`<div class="task"><div class="name"><strong>${esc(t.name)}</strong><div class="muted">${esc(t.room)} · ${t.minutes} min · ${freqLabel(t)}</div></div><button class="secondary small" data-delete="${t.id}">Remove</button></div>`).join("");
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if(confirm("Remove this job?")){state.tasks=state.tasks.filter(t=>t.id!==b.dataset.delete);save();render()}});
 }
