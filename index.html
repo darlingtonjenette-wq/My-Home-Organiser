@@ -108,12 +108,31 @@ if(state && Array.isArray(state.tasks)){
  if(!state.tasks.some(t=>t.name==="Put outside bins out for Friday collection")){
   state.tasks.push({id:uid(),name:"Put outside bins out for Friday collection",room:"Whole house",minutes:5,freq:"weekday",dayOfWeek:4,lastDone:null,doneDates:[],active:true});
  }
+ // Add the living-room jobs from the photo review to existing installations without duplicating them.
+ const addIfMissing=(name,room,minutes,freq,extra={})=>{if(!state.tasks.some(t=>t.name===name))state.tasks.push({id:uid(),name,room,minutes,freq,interval:null,weekend:false,lastDone:null,doneDates:[],active:true,...extra});};
+ addIfMissing("Dust living room shelves and ornaments","Living room",10,"weekly");
+ addIfMissing("Dust living room skirting boards","Living room",15,"fortnightly");
+ addIfMissing("Vacuum underneath sofa cushions","Living room",15,"fortnightly");
+ addIfMissing("Wipe living room doors, handles and light switches","Living room",10,"fortnightly");
+ addIfMissing("Move accessible furniture and vacuum underneath","Living room",25,"monthly");
+ addIfMissing("Clean living room windows and window ledges","Living room",20,"monthly");
+ // One-off jobs planned around the Christmas decorations and this week's tip run.
+ const oneOffs=[
+  ["Put away coat, clothes and throws; clear remaining living-room clutter","Living room",10,"2026-12-29"],
+  ["Prepare Christmas storage boxes and clear space for decorations","Living room",20,"2027-01-02"],
+  ["Take down Christmas decorations and lights; pack them away","Living room",60,"2027-01-03"],
+  ["Dust fireplace and TV unit, then vacuum living room after decorations are down","Living room",25,"2027-01-03"],
+  ["Clear kitchen corner and prepare items for the tip","Kitchen",30,"2026-12-31"],
+  ["Take tip items away after work","Whole house",45,"2026-12-31"],
+  ["Take the red suitcase back to Mum's","Whole house",10,"2026-12-31"]
+ ];
+ oneOffs.forEach(([name,room,minutes,dueDate])=>addIfMissing(name,room,minutes,"once",{dueDate}));
  save();
 }
 function save(){localStorage.setItem("home-organiser-v1",JSON.stringify(state))}
 const resetJobs={
  resetKitchen:["Clear and wipe kitchen worktops","Clean hob and sink","Wipe cupboard fronts and appliance fronts","Clean microwave","Wipe dining table","Sweep and mop kitchen floor","Empty kitchen bin"],
- resetLiving:["Put away clutter, cups and belongings","Dust TV unit and furniture","Wipe living room surfaces","Clean mirrors and glass","Vacuum floor and around sofa","Straighten cushions and throws"],
+ resetLiving:["Put away clutter, cups, coats and belongings","Put away clothes and throws; straighten cushions","Tidy dog bed and surrounding area","Clear and wipe coffee tables and side tables","Dust TV unit, shelves and furniture","Wipe living room surfaces","Clean mirrors and glass","Vacuum floor, around sofa and accessible areas underneath"],
  resetBathroom:["Put toiletries and laundry away","Clean bathroom sink and taps","Clean bath and shower","Clean toilet","Clean mirror and tiles","Mop bathroom floor","Replace towels if needed"],
  resetBedrooms:["Put clothes and belongings away","Make beds with existing clean bedding","Dust bedroom furniture and bedside tables","Wipe mirrors","Vacuum bedroom floors","Empty bedroom bins"],
  resetHall:["Put shoes and coats away","Clear stairs and landing","Dust hallway and landing","Vacuum stairs and floors","Mop hard floors"],
@@ -147,12 +166,13 @@ function isDue(t,day=todayISO()){
  if(t.freq==="interval")return !t.lastDone || addDays(t.lastDone,t.interval||3)<=day;
  if(t.freq==="fortnightly")return !t.lastDone || addDays(t.lastDone,14)<=day;
  if(t.freq==="monthly")return !t.lastDone || addDays(t.lastDone,30)<=day;
+ if(t.freq==="once")return t.dueDate===day && !t.doneDates.includes(day);
  return false;
 }
 function complete(id){let t=state.tasks.find(x=>x.id===id);if(!t)return;let d=todayISO();if(!t.doneDates.includes(d))t.doneDates.push(d);t.lastDone=d;save();render()}
 function taskHTML(t,showTag=true){return `<div class="task ${isDoneToday(t)?"done":""}"><input type="checkbox" ${isDoneToday(t)?"checked":""} data-check="${t.id}" aria-label="Complete ${esc(t.name)}"><div class="name"><strong>${esc(t.name)}</strong><div class="muted">${esc(t.room)} · ${t.minutes} min</div></div>${showTag?`<span class="tag">${freqLabel(t)}</span>`:""}</div>`}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function freqLabel(t){return t.freq==="daily"?"Daily":t.freq==="weekly"?(t.weekend?"Weekend":"Weekly"):t.freq==="interval"?`Every ${t.interval} days`:t.freq==="fortnightly"?"Every 14 days":"Monthly"}
+function freqLabel(t){return t.freq==="daily"?"Daily":t.freq==="weekly"?(t.weekend?"Weekend":"Weekly"):t.freq==="interval"?`Every ${t.interval} days`:t.freq==="fortnightly"?"Every 14 days":t.freq==="monthly"?"Monthly":t.freq==="once"?`One-off · ${t.dueDate}`:"Scheduled"}
 function bindChecks(root){root.querySelectorAll("[data-check]").forEach(el=>el.addEventListener("change",()=>{if(el.checked)complete(el.dataset.check)}))}
 function render(){
  let d=parseDate(todayISO());document.getElementById("todayDate").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
