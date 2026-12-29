@@ -156,7 +156,7 @@ function freqLabel(t){return t.freq==="daily"?"Daily":t.freq==="weekly"?(t.weeke
 function bindChecks(root){root.querySelectorAll("[data-check]").forEach(el=>el.addEventListener("change",()=>{if(el.checked)complete(el.dataset.check)}))}
 function render(){
  let d=parseDate(todayISO());document.getElementById("todayDate").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
- let due=state.tasks.filter(t=>isDue(t));
+ let due=state.tasks.filter(t=>isDue(t)||isDoneToday(t));
  const day=d.getDay();
  const focus={1:["Kitchen cleaning day","Your main focus is the kitchen, alongside your daily essentials."],
  2:["Living room cleaning day","Your main focus is the living room. Other rooms remain available in quick jobs."],
@@ -184,7 +184,7 @@ function render(){
  document.getElementById("progressText").textContent=`${completedToday} completed today`;let pct=total?Math.min(100,Math.round(completedToday/total*100)):0;document.getElementById("progressPct").textContent=pct+"%";document.getElementById("progressBar").style.width=pct+"%";
  let quick=quickRoom?due.filter(t=>t.room===quickRoom&&Number(t.minutes)<=quickMin).sort((a,b)=>a.minutes-b.minutes):[];
  document.getElementById("quickTasks").innerHTML=!quickRoom?'<div class="empty">Choose a room above to see matching jobs.</div>':(quick.length?quick.map(t=>taskHTML(t)).join(""):'<div class="empty">No jobs due in this room that fit this time. Try a longer slot or another room.</div>');
- let weekly=state.tasks.filter(t=>t.freq==="weekly"&&!state.tasks.some(x=>x.id===t.id&&x.doneDates.some(z=>weekStart(z)===weekStart(todayISO()))));
+ let weekly=state.tasks.filter(t=>t.freq==="weekly"&&(isDue(t)||t.doneDates.some(z=>weekStart(z)===weekStart(todayISO()))));
  document.getElementById("weekTasks").innerHTML=weekly.length?weekly.map(t=>taskHTML(t)).join(""):'<div class="empty">Your weekly jobs are all complete.</div>';
  bindChecks(document);renderReset();document.getElementById("scheduleSummary").innerHTML=`<p><strong>Work pattern:</strong> Monday and Thursday 08:00–14:00 (home); Tuesday 08:00–16:30; Wednesday 08:00–18:00; Friday 08:00–16:30. Saturday and Sunday off.</p><p><strong>Cleaning focus:</strong> Monday kitchen; Tuesday living room; Wednesday daily essentials only; Thursday bedrooms; Friday bathroom; Saturday flexible jobs; Sunday House in Order Day.</p><p><strong>Thursday:</strong> Put outside bins out for Friday collection. Every 14 days, complete the bedding stages: strip, wash, dry, iron and put fresh bedding on the beds.</p><p><strong>Weekend:</strong> Empty all indoor household bins on Saturday or Sunday. Recycling is every 3 days after completion.</p>`;
  document.getElementById("allTasks").innerHTML=state.tasks.map(t=>`<div class="task"><div class="name"><strong>${esc(t.name)}</strong><div class="muted">${esc(t.room)} · ${t.minutes} min · ${freqLabel(t)}</div></div><button class="secondary small" data-delete="${t.id}">Remove</button></div>`).join("");
