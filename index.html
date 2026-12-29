@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f0">
+<title>My Home Organiser</title>
+<style>
+:root{--ink:#262820;--muted:#77796e;--paper:#f7f5f0;--card:#fffefa;--line:#e8e4da;--green:#536b50;--pale:#e9efe5;--gold:#b18a4a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:24px 20px 16px;background:#eef0e8;border-bottom:1px solid var(--line)}header .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);font-weight:700}h1{font-family:Georgia,serif;font-size:32px;font-weight:500;margin:5px 0}header p{margin:4px 0;color:var(--muted);font-size:14px}
+main{max-width:760px;margin:auto;padding:18px 16px 90px}.date{color:var(--muted);font-size:13px;margin-bottom:12px}.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:13px 0;box-shadow:0 2px 8px #33330708}
+.progressline{height:8px;background:#ece9df;border-radius:9px;overflow:hidden;margin:10px 0}.progressline span{display:block;height:100%;background:var(--green);width:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:var(--muted);font-size:13px}.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.tab,button,select,input{font:inherit}.tab{border:1px solid var(--line);background:#fffefa;border-radius:99px;padding:9px 14px;white-space:nowrap;color:var(--ink)}.tab.active{background:var(--green);color:white;border-color:var(--green)}
+h2{font:500 22px Georgia,serif;margin:4px 0 10px}h3{font-size:15px;margin:14px 0 7px;color:var(--green)}
+.task{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid #f0ede6}.task:last-child{border-bottom:0}.task input{width:21px;height:21px;accent-color:var(--green);margin:1px 0 0}.task .name{flex:1}.task.done .name{text-decoration:line-through;color:#929387}.tag{font-size:11px;color:var(--muted);background:#f1efe8;border-radius:99px;padding:3px 8px;white-space:nowrap}
+button.primary{background:var(--green);color:white;border:0;border-radius:12px;padding:11px 15px;font-weight:600}button.secondary{background:#f1efe8;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 13px}button.small{padding:7px 10px;font-size:13px}
+select,input[type=text],input[type=number]{border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink);max-width:100%}
+.quickopts{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.quickopts button{border:1px solid var(--line);background:#fffefa;border-radius:99px;padding:8px 13px}.quickopts button.active{background:var(--pale);border-color:var(--green);color:var(--green);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}.empty{padding:18px;text-align:center;color:var(--muted);font-size:14px}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fffefaee;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;gap:7px;padding:9px 8px calc(9px + env(safe-area-inset-bottom));z-index:5}nav button{flex:1;max-width:180px;border:0;background:transparent;color:var(--muted);padding:8px 4px;border-radius:10px;font-size:12px}nav button.active{background:var(--pale);color:var(--green);font-weight:700}
+.hidden{display:none!important}.note{background:#f4f1e8;border-radius:12px;padding:12px;font-size:13px;color:#67675d}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:440px){.grid{grid-template-columns:1fr}header{padding-top:20px}h1{font-size:29px}}
+</style></head>
+<body>
+<header><div class="eyebrow">A calmer home, one job at a time</div><h1>My Home Organiser</h1><p id="hello">A little progress is still progress.</p></header>
+<main>
+<section id="todayView">
+<div class="date" id="todayDate"></div>
+<div class="panel" id="focusBanner" style="background:#e9efe5;border-color:#dce5d6">
+<div class="muted" id="focusDate"></div><h2 id="focusTitle" style="margin:5px 0">Today's focus</h2>
+<div class="muted" id="focusNote"></div><div class="quickopts" id="focusTags"></div></div>
+<div class="panel">
+ <div class="row"><div><div class="muted">TODAY'S PROGRESS</div><strong id="progressText">0 of 0 jobs done</strong></div><strong id="progressPct">0%</strong></div>
+ <div class="progressline"><span id="progressBar"></span></div>
+ <div class="muted">Your daily essentials and jobs that are actually due today.</div>
+</div>
+<div class="panel"><h2>Today's jobs</h2><div id="todayTasks"></div></div>
+<div class="panel">
+ <h2>I've got a few minutes</h2><div class="muted">Choose a time and pick from jobs that are due or useful now. Ticking one off updates its main schedule too.</div>
+ <div class="muted" style="margin-top:12px">1. How much time have you got?</div>
+ <div class="quickopts" id="quickButtons">
+  <button data-min="5" class="active">5 mins</button><button data-min="10">10 mins</button><button data-min="15">15 mins</button><button data-min="20">20 mins</button><button data-min="30">30 mins</button><button data-min="60">45–60 mins</button>
+ </div>
+ <div class="muted" style="margin-top:14px">2. Which room are you in?</div>
+ <div class="quickopts" id="roomButtons">
+  <button data-room="Kitchen">Kitchen</button><button data-room="Living room">Living room</button><button data-room="Bathroom">Bathroom</button><button data-room="Bedroom">Bedroom</button><button data-room="Hall, stairs & landing">Hallway</button><button data-room="Whole house">Whole house</button>
+ </div><div id="quickTasks"><div class="empty">Choose a room to see matching jobs.</div></div>
+</div>
+<div class="panel"><h2>This week</h2><div id="weekTasks"></div></div>
+</section>
+<section id="resetView" class="hidden">
+<div class="panel" style="background:#f4eee4">
+ <div class="muted">ONE-OFF WHOLE-HOUSE RESET</div>
+ <h2>Get the house ready</h2>
+ <p class="muted">Use this whenever you want to get the whole house feeling clean and ready for visitors. These ticks are separate from your daily and weekly routines.</p>
+ <div class="row"><span id="resetProgress">0 of 0 completed</span><button class="secondary small" id="newReset">Start a fresh reset</button></div>
+ <div class="progressline"><span id="resetBar"></span></div>
+ <div class="note">Skip anything you don't need today. Bedding changes and other scheduled jobs are deliberately not included.</div>
+</div>
+<div class="panel"><h2>Kitchen</h2><div id="resetKitchen"></div></div>
+<div class="panel"><h2>Living room</h2><div id="resetLiving"></div></div>
+<div class="panel"><h2>Bathroom</h2><div id="resetBathroom"></div></div>
+<div class="panel"><h2>Bedrooms</h2><div id="resetBedrooms"></div></div>
+<div class="panel"><h2>Hall, stairs & landing</h2><div id="resetHall"></div></div>
+<div class="panel"><h2>Final touches</h2><div id="resetWhole"></div></div>
+</section>
+<section id="manageView" class="hidden">
+<div class="panel"><h2>Household schedule</h2><p class="muted">Change the schedule whenever your week changes. Completed jobs are remembered on this device.</p><div id="scheduleSummary"></div></div>
+<div class="panel"><h2>Add a job</h2><div class="grid">
+<label class="field">Job name<input id="newName" type="text" placeholder="e.g. Wipe dining table"></label>
+<label class="field">Room<select id="newRoom"><option>Kitchen</option><option>Living room</option><option>Bathroom</option><option>Bedroom</option><option>Hall, stairs & landing</option><option>Whole house</option></select></label>
+<label class="field">Time needed<select id="newMinutes"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option></select></label>
+<label class="field">Frequency<select id="newFreq"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="interval">Every few days</option><option value="fortnightly">Every 14 days</option><option value="monthly">Monthly</option></select></label>
+<label class="field" id="intervalField">Days between jobs<input id="newInterval" type="number" min="2" value="3"></label>
+</div><div class="actions"><button class="primary" id="addTask">Add job</button></div></div>
+<div class="panel"><h2>All jobs</h2><div id="allTasks"></div></div>
+<div class="panel"><h2>Back up your list</h2><p class="muted">Save a copy of your tasks and completion history, or restore a previous copy.</p><div class="actions"><button class="secondary" id="exportData">Export backup</button><label class="secondary" style="display:inline-block">Restore backup<input type="file" id="importData" accept="application/json" hidden></label></div></div>
+</section>
+</main>
+<nav class="bottom"><button class="active" data-view="todayView">Today</button><button data-view="resetView">Reset</button><button data-view="manageView">Manage jobs</button></nav>
+<script>
+const seed=[
+["Wipe kitchen worktops and surfaces","Kitchen",5,"daily"],["Clear and tidy kitchen surfaces","Kitchen",5,"daily"],["Washing up / dishwasher","Kitchen",30,"daily"],["Clear kitchen sink","Kitchen",5,"daily"],["Wipe hob after use","Kitchen",5,"daily"],
+["General living room tidy","Living room",5,"daily"],["Put away cups, glasses and belongings","Living room",5,"daily"],["Straighten cushions and throws","Living room",5,"daily"],
+["Make bed","Bedroom",5,"daily"],["Put clothes away","Bedroom",5,"daily"],["Open curtains","Bedroom",5,"daily"],["Bathroom quick tidy – put toiletries away and hang towels","Bathroom",5,"daily"],
+["Put outside bins out for Friday collection","Whole house",5,"weekday",4],["Empty all household bins and replace liners","Whole house",10,"weekly","weekend"],["Empty recycling","Kitchen",10,"interval",3],
+["Clean bathroom sink","Bathroom",10,"weekly"],["Clean bath and shower","Bathroom",15,"weekly"],["Clean toilet","Bathroom",10,"weekly"],["Clean bathroom mirror","Bathroom",5,"weekly"],["Mop bathroom floor","Bathroom",10,"weekly"],
+["Wipe living room surfaces","Living room",10,"weekly"],["Dust living room furniture and TV unit","Living room",10,"weekly"],["Vacuum living room","Living room",15,"weekly"],["Clean living room mirrors and glass","Living room",10,"weekly"],
+["Clean kitchen sink thoroughly","Kitchen",10,"weekly"],["Clean microwave","Kitchen",10,"weekly"],["Wipe kitchen cupboard fronts","Kitchen",15,"weekly"],["Clean small kitchen appliances","Kitchen",10,"weekly"],["Mop kitchen floor","Kitchen",15,"weekly"],
+["Dust bedroom furniture","Bedroom",10,"weekly"],["Vacuum bedrooms","Bedroom",20,"weekly"],["Change towels","Bathroom",10,"weekly"],["Vacuum stairs and landing","Hall, stairs & landing",15,"weekly"],["Dust hall and landing","Hall, stairs & landing",10,"weekly"],
+["Strip beds and remove bedding","Bedroom",5,"fortnightly"],["Wash bedding","Bedroom",10,"fortnightly"],["Dry bedding","Bedroom",10,"fortnightly"],["Iron bedding","Bedroom",20,"fortnightly"],["Put fresh bedding on beds","Bedroom",15,"fortnightly"],["Clean fridge","Kitchen",15,"fortnightly"],["Clean oven","Kitchen",30,"monthly"]
+];
+const todayISO=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const parseDate=s=>new Date(s+"T12:00:00");
+const addDays=(s,n)=>{let d=parseDate(s);d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const weekStart=s=>{let d=parseDate(s),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const uid=()=>Math.random().toString(36).slice(2,10);
+let state;try{state=JSON.parse(localStorage.getItem("home-organiser-v1"))}catch(e){}
+if(!state||!Array.isArray(state.tasks)){state={tasks:seed.map((a,i)=>({id:uid(),name:a[0],room:a[1],minutes:a[2],freq:a[3],interval:a[4]==="weekend"?7:(typeof a[4]==="number"?a[4]:null),weekend:a[4]==="weekend",lastDone:null,doneDates:[],active:true}))}}
+// Bring forward saved household lists from earlier versions without losing completion history.
+if(state && Array.isArray(state.tasks)){
+ const oldBedding=state.tasks.find(t=>t.name==="Change bedding");
+ if(oldBedding){
+  oldBedding.name="Strip beds and remove bedding";oldBedding.minutes=5;oldBedding.freq="fortnightly";oldBedding.room="Bedroom";
+  const stages=[["Wash bedding",10],["Dry bedding",10],["Iron bedding",20],["Put fresh bedding on beds",15]];
+  stages.forEach(([name,minutes])=>{if(!state.tasks.some(t=>t.name===name))state.tasks.push({id:uid(),name,room:"Bedroom",minutes,freq:"fortnightly",lastDone:oldBedding.lastDone||null,doneDates:[],active:true});});
+ }
+ if(!state.tasks.some(t=>t.name==="Put outside bins out for Friday collection")){
+  state.tasks.push({id:uid(),name:"Put outside bins out for Friday collection",room:"Whole house",minutes:5,freq:"weekday",dayOfWeek:4,lastDone:null,doneDates:[],active:true});
+ }
+ save();
+}
+function save(){localStorage.setItem("home-organiser-v1",JSON.stringify(state))}
+const resetJobs={
+ resetKitchen:["Clear and wipe kitchen worktops","Clean hob and sink","Wipe cupboard fronts and appliance fronts","Clean microwave","Wipe dining table","Sweep and mop kitchen floor","Empty kitchen bin"],
+ resetLiving:["Put away clutter, cups and belongings","Dust TV unit and furniture","Wipe living room surfaces","Clean mirrors and glass","Vacuum floor and around sofa","Straighten cushions and throws"],
+ resetBathroom:["Put toiletries and laundry away","Clean bathroom sink and taps","Clean bath and shower","Clean toilet","Clean mirror and tiles","Mop bathroom floor","Replace towels if needed"],
+ resetBedrooms:["Put clothes and belongings away","Make beds with existing clean bedding","Dust bedroom furniture and bedside tables","Wipe mirrors","Vacuum bedroom floors","Empty bedroom bins"],
+ resetHall:["Put shoes and coats away","Clear stairs and landing","Dust hallway and landing","Vacuum stairs and floors","Mop hard floors"],
+ resetWhole:["Empty indoor household bins","Take rubbish and recycling out","Quick final walk-through and put stray items away"]
+};
+let resetState={started:false,checked:{}};
+try{const savedReset=JSON.parse(localStorage.getItem("home-organiser-reset-v1"));if(savedReset&&savedReset.checked)resetState=savedReset;}catch(e){}
+function saveReset(){localStorage.setItem("home-organiser-reset-v1",JSON.stringify(resetState))}
+function renderReset(){
+ let total=Object.values(resetJobs).reduce((n,a)=>n+a.length,0),done=Object.values(resetState.checked).filter(Boolean).length;
+ document.getElementById("resetProgress").textContent=`${done} of ${total} completed`;
+ document.getElementById("resetBar").style.width=(total?done/total*100:0)+"%";
+ Object.entries(resetJobs).forEach(([id,jobs])=>{
+  document.getElementById(id).innerHTML=jobs.map((job,i)=>{let key=id+"-"+i;return `<div class="task ${resetState.checked[key]?"done":""}"><input type="checkbox" data-reset="${key}" ${resetState.checked[key]?"checked":""}><div class="name">${esc(job)}</div></div>`}).join("");
+ });
+ document.querySelectorAll("[data-reset]").forEach(el=>el.onchange=()=>{resetState.checked[el.dataset.reset]=el.checked;resetState.started=true;saveReset();renderReset()});
+}
+document.getElementById("newReset").onclick=()=>{if(confirm("Start a fresh whole-house reset checklist? This will clear only the Reset ticks, not your daily or weekly task history.")){resetState={started:true,checked:{}};saveReset();renderReset()}};
+
+let quickMin=5;
+let quickRoom=null;
+function isDoneToday(t){return t.doneDates.includes(todayISO())}
+function isDue(t,day=todayISO()){
+ if(!t.active)return false;
+ if(t.freq==="daily")return !t.doneDates.includes(day);
+ if(t.freq==="weekly"){
+   if(t.weekend && ![0,6].includes(parseDate(day).getDay()))return false;
+   return !t.doneDates.some(x=>weekStart(x)===weekStart(day));
+ }
+ if(t.freq==="weekday")return parseDate(day).getDay()===(t.dayOfWeek??4) && !t.doneDates.includes(day);
+ if(t.freq==="interval")return !t.lastDone || addDays(t.lastDone,t.interval||3)<=day;
+ if(t.freq==="fortnightly")return !t.lastDone || addDays(t.lastDone,14)<=day;
+ if(t.freq==="monthly")return !t.lastDone || addDays(t.lastDone,30)<=day;
+ return false;
+}
+function complete(id){let t=state.tasks.find(x=>x.id===id);if(!t)return;let d=todayISO();if(!t.doneDates.includes(d))t.doneDates.push(d);t.lastDone=d;save();render()}
+function taskHTML(t,showTag=true){return `<div class="task ${isDoneToday(t)?"done":""}"><input type="checkbox" ${isDoneToday(t)?"checked":""} data-check="${t.id}" aria-label="Complete ${esc(t.name)}"><div class="name"><strong>${esc(t.name)}</strong><div class="muted">${esc(t.room)} · ${t.minutes} min</div></div>${showTag?`<span class="tag">${freqLabel(t)}</span>`:""}</div>`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function freqLabel(t){return t.freq==="daily"?"Daily":t.freq==="weekly"?(t.weekend?"Weekend":"Weekly"):t.freq==="interval"?`Every ${t.interval} days`:t.freq==="fortnightly"?"Every 14 days":"Monthly"}
+function bindChecks(root){root.querySelectorAll("[data-check]").forEach(el=>el.addEventListener("change",()=>{if(el.checked)complete(el.dataset.check)}))}
+function render(){
+ let d=parseDate(todayISO());document.getElementById("todayDate").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ let due=state.tasks.filter(t=>isDue(t));
+ const day=d.getDay();
+ const focus={1:["Kitchen cleaning day","Your main focus is the kitchen, alongside your daily essentials."],
+ 2:["Living room cleaning day","Your main focus is the living room. Other rooms remain available in quick jobs."],
+ 3:["Daily essentials day","Keep things light today: daily essentials only, with flexible jobs if you fancy them."],
+ 4:["Bedroom & bedding day","Your main focus is the bedrooms. Put the outside bins out this evening for Friday collection."],
+ 5:["Bathroom cleaning day","Your main focus is the bathroom, alongside your daily essentials."],
+ 6:["Flexible home day","Laundry, catch-up jobs and emptying the household bins."],
+ 0:["House in Order Day","Check the house, catch up on outstanding jobs, shopping and prepare for the week."]};
+ const info=focus[day];
+ document.getElementById("focusDate").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase();
+ document.getElementById("focusTitle").textContent=info[0];
+ document.getElementById("focusNote").textContent=info[1];
+ let tags=["Daily essentials"];
+ if(day===1)tags.push("Kitchen weekly clean");
+ if(day===2)tags.push("Living room weekly clean");
+ if(day===4)tags.push("Bedroom weekly clean","Bins out","Bedding every 14 days");
+ if(day===5)tags.push("Bathroom weekly clean");
+ if(day===6)tags.push("Weekend bins");
+ if(day===0)tags.push("House in Order");
+ document.getElementById("focusTags").innerHTML=tags.map(x=>`<span class="tag">${esc(x)}</span>`).join("");
+ let done=state.tasks.filter(t=>t.freq==="daily"&&isDoneToday(t)).length;
+ let todayList=due.filter(t=>t.freq==="daily"||t.weekend||t.freq!=="weekly"||[0,6].includes(d.getDay()));
+ document.getElementById("todayTasks").innerHTML=todayList.length?todayList.map(t=>taskHTML(t)).join(""):'<div class="empty">Nothing due just now. Enjoy the breathing space!</div>';
+ let completedToday=state.tasks.filter(t=>isDoneToday(t)).length,total=state.tasks.filter(t=>t.freq==="daily").length+due.filter(t=>t.freq!=="daily").length;
+ document.getElementById("progressText").textContent=`${completedToday} completed today`;let pct=total?Math.min(100,Math.round(completedToday/total*100)):0;document.getElementById("progressPct").textContent=pct+"%";document.getElementById("progressBar").style.width=pct+"%";
+ let quick=quickRoom?due.filter(t=>t.room===quickRoom&&Number(t.minutes)<=quickMin).sort((a,b)=>a.minutes-b.minutes):[];
+ document.getElementById("quickTasks").innerHTML=!quickRoom?'<div class="empty">Choose a room above to see matching jobs.</div>':(quick.length?quick.map(t=>taskHTML(t)).join(""):'<div class="empty">No jobs due in this room that fit this time. Try a longer slot or another room.</div>');
+ let weekly=state.tasks.filter(t=>t.freq==="weekly"&&!state.tasks.some(x=>x.id===t.id&&x.doneDates.some(z=>weekStart(z)===weekStart(todayISO()))));
+ document.getElementById("weekTasks").innerHTML=weekly.length?weekly.map(t=>taskHTML(t)).join(""):'<div class="empty">Your weekly jobs are all complete.</div>';
+ bindChecks(document);renderReset();document.getElementById("scheduleSummary").innerHTML=`<p><strong>Work pattern:</strong> Monday and Thursday 08:00–14:00 (home); Tuesday 08:00–16:30; Wednesday 08:00–18:00; Friday 08:00–16:30. Saturday and Sunday off.</p><p><strong>Cleaning focus:</strong> Monday kitchen; Tuesday living room; Wednesday daily essentials only; Thursday bedrooms; Friday bathroom; Saturday flexible jobs; Sunday House in Order Day.</p><p><strong>Thursday:</strong> Put outside bins out for Friday collection. Every 14 days, complete the bedding stages: strip, wash, dry, iron and put fresh bedding on the beds.</p><p><strong>Weekend:</strong> Empty all indoor household bins on Saturday or Sunday. Recycling is every 3 days after completion.</p>`;
+ document.getElementById("allTasks").innerHTML=state.tasks.map(t=>`<div class="task"><div class="name"><strong>${esc(t.name)}</strong><div class="muted">${esc(t.room)} · ${t.minutes} min · ${freqLabel(t)}</div></div><button class="secondary small" data-delete="${t.id}">Remove</button></div>`).join("");
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if(confirm("Remove this job?")){state.tasks=state.tasks.filter(t=>t.id!==b.dataset.delete);save();render()}});
+}
+document.getElementById("quickButtons").querySelectorAll("button").forEach(b=>b.onclick=()=>{quickMin=Number(b.dataset.min);document.querySelectorAll("#quickButtons button").forEach(x=>x.classList.toggle("active",x===b));render()});
+document.getElementById("roomButtons").querySelectorAll("button").forEach(b=>b.onclick=()=>{quickRoom=b.dataset.room;document.querySelectorAll("#roomButtons button").forEach(x=>x.classList.toggle("active",x===b));render()});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hidden",s.id!==b.dataset.view));});
+document.getElementById("newFreq").onchange=e=>document.getElementById("intervalField").classList.toggle("hidden",e.target.value!=="interval");
+document.getElementById("addTask").onclick=()=>{let name=document.getElementById("newName").value.trim();if(!name){alert("Please enter a job name.");return}let freq=document.getElementById("newFreq").value;state.tasks.push({id:uid(),name,room:document.getElementById("newRoom").value,minutes:Number(document.getElementById("newMinutes").value),freq,interval:freq==="interval"?Math.max(2,Number(document.getElementById("newInterval").value)||3):null,weekend:false,lastDone:null,doneDates:[],active:true});document.getElementById("newName").value="";save();render()};
+document.getElementById("exportData").onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="my-home-organiser-backup.json";a.click();URL.revokeObjectURL(a.href)};
+document.getElementById("importData").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.tasks))throw Error();state=x;save();render();alert("Backup restored.")}catch(err){alert("That backup file could not be read.")}};
+render();
+</script></body></html>
